@@ -1,40 +1,22 @@
-PONOS – installable app (version 2026.11.30)
-===========================================
+Ponos - offline app (version 23)
 
-What's in this folder
-  index.html            the app (fonts built in, works offline)
-  manifest.webmanifest  app name, colours and icons for installing
-  sw.js                 offline support (keeps a copy of the app on the device)
-  icons/                app icons
+This folder has 8 files. Upload all 8 side by side (not inside a folder):
+  index.html, sw.js, manifest.webmanifest, README.txt,
+  icon-192.png, icon-512.png, icon-maskable-512.png, apple-touch-icon.png
 
-1. Put it online (once)
-   GitHub Pages:
-     - Upload everything in this folder (not the folder itself) to the root of
-       your GitHub repository, replacing the old files.
-     - Settings > Pages > Deploy from branch > main / root.
-     - Your address is https://<your-name>.github.io/<repo>/
-   Or Netlify Drop: drag this folder onto https://app.netlify.com/drop
+Installable app with its own icon (phone or computer): this folder must be served once over https.
+ 1. Put the files online for free:
+    - GitHub: in your repository use Add file > Upload files, drag in all 8 files, Commit.
+      Settings > Pages > Deploy from branch > main / (root). Wait 1-2 minutes.
+    - or drag this folder onto https://app.netlify.com/drop
+ 2. Open the link on your phone.
+    Android (Chrome): menu > Install app / Add to Home screen.
+    iPhone (Safari): Share > Add to Home Screen.
+    Computer (Chrome/Edge): the install icon in the address bar.
+ 3. After the first visit it runs fully offline from its icon.
 
-2. Install it
-   Android (Chrome): open the address, tap the 3-dot menu > Install app
-                     (or "Add to Home screen").
-   iPhone/iPad (Safari): open the address, tap Share > Add to Home Screen.
-   Computer (Chrome/Edge): open the address, click the install icon in the
-                     address bar, or use the Ponos ⋮ menu > Install app.
+Updating: upload all 8 files again, open the app once while online, close it and reopen.
+The version number is shown at the bottom of the menu (three dots).
 
-3. Your data
-   Your log, lifts, favourites and profile are stored on each device.
-   The app keeps using the same storage as the old WOD Lab version, so if you
-   install this over your existing GitHub copy at the same address, your saved
-   workouts stay where they are.
-
-4. Updating later
-   Replace index.html and sw.js on GitHub with the new ones. Open the app once
-   while online and the new version loads. The version number shows at the
-   bottom of the ⋮ menu.
-
-5. Packaging for the stores
-   Google Play: enter your GitHub Pages address at https://www.pwabuilder.com
-                and download the Android package.
-   App Store:   wrap this folder with Capacitor (needs a Mac with Xcode, or a
-                cloud build service).
+Your log stays on the device. If you install over the old WOD Lab address, your saved
+workouts, lifts and favourites carry over.
