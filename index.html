@@ -26,7 +26,7 @@
 :root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html{background:var(--bg);scroll-padding-top:90px}
-body{margin:0;background:var(--bg) radial-gradient(120% 60% at 50% -10%,#2f2717 0,transparent 60%) no-repeat;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+body{margin:0;background:var(--bg) radial-gradient(120% 60% at 50% -10%,#2f2717 0,transparent 60%) no-repeat;background-size:100% 900px;color:var(--ink);font:16px/1.5 Barlow,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;line-height:1;margin:0;text-wrap:balance;font-weight:800;font-style:normal;text-transform:uppercase}
 h1{font-size:34px}h2{font-size:26px}h3{font-size:22px}
 .band{padding:clamp(14px,3vw,30px) max(4vw,14px)}
@@ -94,7 +94,7 @@ button.big{font:800 21px "Barlow Condensed",Barlow,system-ui,sans-serif;text-tra
 .ctl{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin-top:18px}
 .ctl button{background:#2a2b2b;border-color:#4d4e4e;color:#fff}.ctl button.pri{background:var(--red);border-color:var(--red)}
 .tgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,320px);gap:18px;margin-top:18px;align-items:start}
-.splits{margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums}.splits li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0}
+.splits{margin:0;padding:0;list-style:none;font-variant-numeric:tabular-nums;height:220px;overflow-y:auto;overscroll-behavior:contain;contain:strict}.splits.none{height:0}.splits li{display:flex;justify-content:space-between;border-bottom:1px solid var(--line);padding:8px 0}
 .blines{margin:0;padding-left:0;list-style:none}.blines li{font-size:21px;font-weight:600;border-bottom:1px solid var(--line);padding:8px 0}.blines li.cur{color:var(--red);padding-left:10px;box-shadow:inset 4px 0 var(--red)}
 /* log */
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -269,8 +269,13 @@ body.fsopen{overflow:hidden}
 }
 
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-.clock{isolation:isolate;transform:translateZ(0);backface-visibility:hidden}.clock .digits,.clock .bar i{transform:translateZ(0);backface-visibility:hidden}
-.ctl button:active{transform:none;filter:brightness(1.15)}.ctl button{transition:none}
+.clock,.clock *{transition:none!important;animation:none!important}
+@keyframes rflash{0%{background:#3a2f17;box-shadow:inset 0 0 0 4px #d6ad5d,0 0 90px 10px #d6ad5dcc}100%{background:#161717;box-shadow:inset 0 0 0 4px #1e1f1f,0 0 70px #d6ad5d22}}
+@keyframes rdig{0%{color:#fff3d6;text-shadow:0 0 40px #f1dcae,0 0 8px #fff}100%{color:#e3bb68;text-shadow:0 0 24px #e3bb6899,0 0 3px #f1dcae}}
+.clock[data-flash]{animation:rflash .5s ease-out!important}.clock[data-flash] .digits{animation:rdig .5s ease-out!important}
+@media(prefers-reduced-motion:reduce){.clock[data-flash],.clock[data-flash] .digits{animation-duration:.25s!important}}
+.ctl button,.ctl button:hover,.ctl button:active,.ctl button:focus{transform:none!important;filter:none!important;outline:none;box-shadow:none}
+.ctl button:active{background:#3a3b3b}.ctl button.pri:active{background:#c49b4b}
 
 /* palette: gold #d6ad5d · charcoal #212222 · sand #e5cc9a · light #e8e8e8 · graphite #4d4e4e */
 button.pri,.btnlink,nav a[aria-current],.tag.r,.cal button.has,.segs button[aria-pressed=true],.chips button[aria-pressed=true],.kebab[aria-expanded=true],.ctl button.pri,button.danger.arm,.unsteps li::before{color:#212222!important}
@@ -495,7 +500,7 @@ nav::before{display:none!important}
 <div class="ac" id="ac" role="listbox" hidden></div>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 
-<script>window.WODLAB_STANDALONE=true;window.WODLAB_VERSION="26";</script>
+<script>window.WODLAB_STANDALONE=true;window.WODLAB_VERSION="29";</script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -922,7 +927,7 @@ function loadTimer(w,p){T.w=w;T.ps=partsList(w);T.part=T.ps.includes(p)?p:T.ps[0
   $('#cName').textContent=`${FMT[c.format]} · ${pr}`;
   $('#bLines').innerHTML=$('#fsList').innerHTML=c.lines.map(l=>`<li>${esc(l)}</li>`).join('');$('#fsbH').textContent=LBL[T.part]||'The board';
   const r=['amrap','fortime','strength'].includes(c.format);$('#tRound').style.display=r?'':'none';$('.ctl').classList.toggle('nr',!r);$('#tRound').textContent=c.format==='strength'?'Set done':'+1 round';
-  $('#spH').textContent=c.format==='strength'?'Sets':r?'Rounds':'Notes';
+  $('#spH').textContent=c.format==='strength'?'Sets':r?'Rounds':'Notes';$('#splits').classList.toggle('none',!r);
   $('#spNote').textContent=c.format==='strength'?'Tap “Set done” (or R) after each set; the rest countdown starts and beeps you back in.':r?'Tap “+1 round” (or press R) each time you finish a round. Space starts and pauses.':'The clock beeps on every change and in the last 3 seconds. Space starts and pauses.'}
 $('#segs').addEventListener('click',e=>{const b=e.target.closest('[data-seg]'),a=e.target.closest('[data-add]');
   if(b&&T.w){if(T.run&&!confirmSwitch(b))return;loadTimer(T.w,b.dataset.seg)}
@@ -968,8 +973,11 @@ function startPause(){if(!T.c)return;if(T.done){if(T.next)loadTimer(T.w,T.next);
   try{navigator.wakeLock&&navigator.wakeLock.request('screen').then(l=>T.lock=l).catch(()=>{})}catch(e){}draw()}
 function addRound(){const c=T.c;if(!T.run||raw()<L())return;if(c.format==='strength'&&state().rest)return;
   T.rounds++;const t=raw()-L(),prev=T.splits.length?T.splits[T.splits.length-1].t:0;T.splits.push({t,s:t-prev});beep(880,.08);
+  {const ck=$('#clock');ck.removeAttribute('data-flash');void ck.offsetWidth;ck.setAttribute('data-flash','');clearTimeout(addRound.ft);addRound.ft=setTimeout(()=>ck.removeAttribute('data-flash'),550)}
   const w=c.format==='strength'?'Set':'Round';
-  $('#splits').innerHTML=T.splits.map((x,i)=>`<li><span>${w} ${i+1}</span><span>${fmtT(x.t,true)} <span class="muted">(+${fmtT(x.s,true)})</span></span></li>`).join('');
+  const sp=$('#splits'),li=document.createElement('li'),x=T.splits[T.splits.length-1],n=T.splits.length;
+  li.innerHTML=`<span>${w} ${n}</span><span>${fmtT(x.t,true)} <span class="muted">(+${fmtT(x.s,true)})</span></span>`;
+  requestAnimationFrame(()=>{sp.appendChild(li);sp.scrollTop=sp.scrollHeight});try{document.activeElement&&document.activeElement.blur()}catch(e){}
   if((c.format==='fortime'||c.format==='strength')&&c.rounds&&T.rounds>=c.rounds)finish(false);else draw()}
 function finish(auto){const c=T.c;if(!c||(!T.run&&!T.acc))return;const e=Math.max(0,raw()-L());T.acc=raw();T.run=false;T.done=true;clearInterval(T.iv);
   try{T.lock&&T.lock.release()}catch(er){}if(auto)beep(440,1.1);
