@@ -1,4 +1,4 @@
-Ponos - offline app (version 23)
+Ponos - offline app (version 24)
 
 This folder has 8 files. Upload all 8 side by side (not inside a folder):
   index.html, sw.js, manifest.webmanifest, README.txt,
