@@ -1,6 +1,6 @@
 {
- "name": "Ponos",
- "short_name": "Ponos",
+ "name": "Vorrax",
+ "short_name": "Vorrax",
  "description": "Workout generator, interval timer and training log.",
  "start_url": "./index.html",
  "scope": "./",
