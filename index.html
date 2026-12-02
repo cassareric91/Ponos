@@ -278,7 +278,10 @@ body.fsopen{overflow:hidden}
 .clock[data-flash]{animation:rflash .5s ease-out!important}.clock[data-flash] .digits{animation:rdig .5s ease-out!important}
 @media(prefers-reduced-motion:reduce){.clock[data-flash],.clock[data-flash] .digits{animation-duration:.25s!important}}
 .ctl button,.ctl button:hover,.ctl button:active,.ctl button:focus{transform:none!important;filter:none!important;outline:none;box-shadow:none}
-.ctl button:active{background:#3a3b3b}.ctl button.pri:active{background:#c49b4b}
+.ctl button:active{background:#3a3b3b}
+#tReset{position:relative;overflow:visible;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+.hring{position:absolute;left:-3px;top:-3px;pointer-events:none;overflow:visible;display:none}.hring path{fill:none;stroke:#d6ad5d;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px #d6ad5d99)}
+.ctl #tReset.holding{background:#3f4040!important;border-color:#6e5b33!important;color:#fff}.ctl button.pri:active{background:#c49b4b}
 
 /* palette: gold #d6ad5d · charcoal #212222 · sand #e5cc9a · light #e8e8e8 · graphite #4d4e4e */
 button.pri,.btnlink,nav a[aria-current],.tag.r,.cal button.has,.segs button[aria-pressed=true],.chips button[aria-pressed=true],.kebab[aria-expanded=true],.ctl button.pri,button.danger.arm,.unsteps li::before{color:#212222!important}
@@ -505,7 +508,7 @@ nav::before{display:none!important}
 <div class="ac" id="ac" role="listbox" hidden></div>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 
-<script>window.WODLAB_STANDALONE=true;window.WODLAB_VERSION="41";</script>
+<script>window.WODLAB_STANDALONE=true;window.WODLAB_VERSION="43";</script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -994,7 +997,23 @@ function finish(auto){const c=T.c;if(!c||(!T.run&&!T.acc))return;const e=Math.ma
   $('#tStart').textContent=T.next?`Next: ${LBL[T.next]}`:'New attempt';draw();
   if(!T.next)setTimeout(()=>openSave(T.w,T.part==='wod'?score:''),auto?900:200)}
 $('#tStart').addEventListener('click',startPause);$('#tRound').addEventListener('click',addRound);
-$('#tFinish').addEventListener('click',()=>finish(false));$('#tReset').addEventListener('click',resetT);
+$('#tFinish').addEventListener('click',()=>finish(false));
+/* Reset: while the clock runs it must be held for 1 s; a gold rim fills clockwise from the top */
+{const rb=$('#tReset'),NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),pa=document.createElementNS(NS,'path');
+  sv.setAttribute('class','hring');sv.setAttribute('aria-hidden','true');sv.appendChild(pa);rb.appendChild(sv);let hold=null,held=false;const HOLD=1000;
+  function ring(){const w=rb.offsetWidth+6,h=rb.offsetHeight+6,i=2,c=6;sv.setAttribute('viewBox',`0 0 ${w} ${h}`);sv.setAttribute('width',w);sv.setAttribute('height',h);
+    pa.setAttribute('d',`M${w/2} ${i}H${w-i-c}A${c} ${c} 0 0 1 ${w-i} ${i+c}V${h-i-c}A${c} ${c} 0 0 1 ${w-i-c} ${h-i}H${i+c}A${c} ${c} 0 0 1 ${i} ${h-i-c}V${i+c}A${c} ${c} 0 0 1 ${i+c} ${i}H${w/2}`);
+    const L=pa.getTotalLength();pa.style.strokeDasharray=L;pa.style.strokeDashoffset=L;return L}
+  function stop(){if(!hold)return;cancelAnimationFrame(hold.raf);hold=null;rb.classList.remove('holding');sv.style.display='none'}
+  rb.addEventListener('pointerdown',e=>{if(!T.run||hold)return;e.preventDefault();held=false;const L=ring();sv.style.display='block';rb.classList.add('holding');
+    const t0=performance.now();hold={raf:0};
+    const step=now=>{if(!hold)return;const p=Math.min(1,(now-t0)/HOLD);pa.style.strokeDashoffset=L*(1-p);
+      if(p>=1){stop();held=true;resetT();return}hold.raf=requestAnimationFrame(step)};hold.raf=requestAnimationFrame(step);
+    try{rb.setPointerCapture(e.pointerId)}catch(_){}});
+  ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>rb.addEventListener(ev,stop));
+  rb.addEventListener('contextmenu',e=>e.preventDefault());
+  rb.addEventListener('click',()=>{if(held){held=false;return}if(!T.run)resetT()});
+  rb.title='Hold for 1 second while the timer is running';}
 function setFs(on){const c=$('#clock');if(on)c.setAttribute('data-fs','');else c.removeAttribute('data-fs');document.body.classList.toggle('fsopen',on);$('#tFull').textContent=on?'Exit':'Full screen';$('#tFull').setAttribute('aria-label',on?'Exit full screen':'Full screen')}
 $('#tFull').addEventListener('click',()=>{const c=$('#clock'),on=c.hasAttribute('data-fs');
   if(on){setFs(false);try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}catch(e){}return}
