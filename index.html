@@ -283,9 +283,9 @@ body.fsopen{overflow:hidden}
 @media(prefers-reduced-motion:reduce){.clock[data-flash],.clock[data-flash] .digits{animation-duration:.25s!important}}
 .ctl button,.ctl button:hover,.ctl button:active,.ctl button:focus{transform:none!important;filter:none!important;outline:none;box-shadow:none}
 .ctl button:active{background:#3a3b3b}
-#tReset{position:relative;overflow:visible;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
+#tReset,#tFinish{position:relative;overflow:visible;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:none}
 .hring{position:absolute;left:-3px;top:-3px;pointer-events:none;overflow:visible;display:none}.hring path{fill:none;stroke:#d6ad5d;stroke-width:4;stroke-linecap:round;filter:drop-shadow(0 0 4px #d6ad5d99)}
-.ctl #tReset.holding{background:#3f4040!important;border-color:#6e5b33!important;color:#fff}.ctl button.pri:active{background:#c49b4b}
+.ctl #tReset.holding,.ctl #tFinish.holding{background:#3f4040!important;border-color:#6e5b33!important;color:#fff}.ctl button.pri:active{background:#c49b4b}
 
 /* palette: gold #d6ad5d · charcoal #212222 · sand #e5cc9a · light #e8e8e8 · graphite #4d4e4e */
 button.pri,.btnlink,nav a[aria-current],.tag.r,.cal button.has,.segs button[aria-pressed=true],.chips button[aria-pressed=true],.kebab[aria-expanded=true],.ctl button.pri,button.danger.arm,.unsteps li::before{color:#212222!important}
@@ -325,7 +325,7 @@ nav::before{display:none!important}
     <div class="stackc">
     <div class="card" data-col="gen">
       <h2>Generate</h2>
-      <label for="gFmt">Workout type</label>
+      <label for="gFmt" id="gFmtL">Workout type</label>
       <select id="gFmt"><option value="amrap">AMRAP</option><option value="fortime">For time (metcon)</option><option value="emom">EMOM</option><option value="tabata">Tabata</option><option value="intervals">Intervals</option><option value="random">Random (surprise me)</option></select>
       <label id="fLbl">Focus</label>
       <details class="dd" id="focusDD"><summary aria-labelledby="fLbl" id="fSum">Generic (full body)</summary>
@@ -334,8 +334,10 @@ nav::before{display:none!important}
         <div><label for="gDur">Session length (min)</label><select id="gDur"><option>10</option><option>15</option><option>20</option><option>25</option><option>30</option><option>35</option><option>40</option><option selected>45</option><option>50</option><option>60</option><option>75</option><option>90</option></select></div>
         <div><label for="gLvl">Level</label><select id="gLvl"><option value="1">RX</option><option value="0.8">Scaled</option><option value="0.6">Beginner</option></select></div>
       </div>
+      <label for="gParts">Metcon parts</label><select id="gParts"><option value="1">1 part</option><option value="2">2 parts</option><option value="3">3 parts</option><option value="random">Random (1–3 parts)</option></select>
       <label>Also generate</label>
       <div class="eqs"><label class="chk"><input type="checkbox" id="gWU" checked> Warm-up</label><label class="chk"><input type="checkbox" id="gST"> Strength part</label><label class="chk" style="grid-column:1/-1"><input type="checkbox" id="gPR" checked> Weekly progression</label></div>
+      <div id="gStyW" hidden><label for="gSty">Strength style</label><select id="gSty"><option value="auto">Mix it up</option><option value="sets">Sets with rest</option><option value="emom">EMOM (a set every minute)</option><option value="every">A set every 1:30–2:00</option></select></div>
       <button type="button" class="subh" id="eqH" aria-expanded="true" aria-controls="eqs"><span>Equipment available</span><span class="esum" id="eqSum"></span><span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button>
       <div class="eqs" id="eqs"></div>
       <button type="button" class="subh" id="mustH" aria-expanded="false" aria-controls="mustB"><span>Must-include exercises</span><span class="esum" id="mustSum"></span><span class="chev"><svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></svg></span></button>
@@ -520,7 +522,7 @@ nav::before{display:none!important}
 <div class="ac" id="ac" role="listbox" hidden></div>
 <div class="toast" id="toast"><span id="tMsg"></span><button id="tUndo">Undo</button></div>
 
-<script>window.WODLAB_STANDALONE=true;window.WODLAB_VERSION="46";</script>
+<script>window.WODLAB_STANDALONE=true;window.WODLAB_VERSION="50";</script>
 <script>
 {
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -823,32 +825,46 @@ function genCore(S){S(1);
   const P=$('#gPR').checked?cycle():null,MU=parseMust(ST);
   const wuMin=WU?(T>=60?12:T>=40?10:T>=25?8:5):0;let st=null,stMin=0,stNote='';
   S(2);if(ST){let bud=Math.min(25,Math.max(8,Math.round((T-wuMin)*.4)));if(T-wuMin-bud<6)bud=T-wuMin-6;
-    if(bud>=6){st=genStrength(f,eq,bal,recent,P,MU.lift);if(st){const fit=fitStr(st.sets,st.rest,bud);st.sets=fit[0];st.rest=fit[1];stMin=fit[2];st.lines[0]=st.lines[0].replace(/(\s)\d+×/,`$1${fit[0]}×`)}}
+    if(bud>=6){st=genStrength(f,eq,bal,recent,P,MU.lift);if(st){const pref=$('#gSty').value,k=st.m.k;
+      const sty=pref!=='auto'?pref:rnd({o:['emom','every','sets'],h:['sets','sets','every'],w:['sets','every'],b:['sets','emom']}[k]||['sets']);st.style=sty;
+      if(sty==='sets'){const fit=fitStr(st.sets,st.rest,bud);st.sets=fit[0];st.rest=fit[1];stMin=fit[2];st.lines[0]=st.lines[0].replace(/(\s)\d+×/,`$1${fit[0]}×`)}
+      else{const per=sty==='emom'?60:(k==='h'?120:90),nn=Math.max(3,Math.min(sty==='emom'?16:12,Math.floor(bud*60/per)));st.sets=nn;st.every=per;stMin=Math.ceil(nn*per/60);
+        st.lines[0]=st.lines[0].replace(/(\s)(\d+)×(\d+|max)/,(m0,sp,S0,R0)=>sp+(R0==='max'?'max':R0+(R0==='1'?' rep':' reps')))}}}
     else stNote=` No room for a strength part in a ${T}-minute session.`}
-  const D=Math.max(4,T-wuMin-stMin);S(3);
-  let n=3,fac=1,par={};
-  if(fmt==='amrap'){n=D<=10?2+(Math.random()<.5?1:0):D<=20?3:4;par={minutes:D}}
-  else if(fmt==='fortime'){if(D>=25){n=5;fac=2.5;par={minutes:D,rounds:1}}else{n=3;par={minutes:D,rounds:D<=10?3:D<=15?4:5}}}
-  else if(fmt==='emom'){n=[4,3,2].find(k=>D%k===0)||3;fac=.6;par={minutes:D}}
-  else if(fmt==='tabata'){n=Math.max(1,Math.min(8,Math.floor(D/4)));par={rounds:8*n,work:20,rest:10}}
-  else{n=3;fac=.7;par={rounds:Math.max(2,Math.round((D+1)/4)),work:180,rest:60}}
-  const nF=MU.mc.length+MU.free.length;if(nF>n){n=Math.min(nF,10);if(fmt==='tabata')par.rounds=8*n}
-  const mcMin=fmt==='tabata'?n*4:fmt==='intervals'?Math.round((par.rounds*240-60)/60):D;
-  const ch=MU.mc.slice(0,n),need=Math.max(ch.length,n-MU.free.length);let cand=pool.filter(m=>!ch.includes(m));
-  while(ch.length<need&&cand.length){const prim=new Set(ch.map(c=>c.p[0]));const i=pickW(cand,cand.map(m=>w(m)*(prim.has(m.p[0])?.3:1)));ch.push(cand.splice(i,1)[0])}
-  let rest=avail.filter(m=>!ch.includes(m));while(ch.length<need&&rest.length)ch.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
-  const LQ=P?lastQty(fmt):{},prog=[];
-  const pf=P?(P.streak>=3?Math.min(P.phase[1],1)*.85:P.phase[1]):1;
-  const lines=ch.map(m=>{if(fmt==='tabata')return loadFmt(`Max ${m.n}${m.l?` (${m.l})`:''}`);
-    if(MU.pre[m.n])return loadFmt(`${MU.pre[m.n].trim()} ${m.n}${m.l?` (${m.l})`:''}`);
-    const base=m.r*fac*lvl;let q=base*pf;const lq=LQ[m.n];
-    if(lq){q=P.week===4||P.streak>=3?Math.min(q,lq*.8):Math.min(Math.max(q,lq*1.1),base*1.5);const nq=qfmt(m,q);if(parseFloat(nq)!==lq)prog.push(`${m.n.replace(/\s*\(.*\)/,'')} ${lq}→${parseFloat(nq)}`)}
-    return loadFmt(`${qfmt(m,q)} ${m.n}${m.l?` (${m.l})`:''}`)});
-  MU.free.forEach(x=>lines.push(fmt==='tabata'&&!/^max\b/i.test(x)&&!/^\d/.test(x)?'Max '+x:x));
+  const D=Math.max(4,T-wuMin-stMin);const gpv=$('#gParts').value;S(6);const want=gpv==='random'?1+Math.floor(Math.random()*3):(+gpv||1);S(3);
+  const NP=Math.max(1,Math.min(want,Math.floor(D/5))),TR=(NP-1)*2,base=Math.floor((D-TR)/NP),Ds=[...Array(NP)].map((_,i)=>base+(i===0?(D-TR)-base*NP:0));
+  const used=new Set(),prog=[],pf=P?(P.streak>=3?Math.min(P.phase[1],1)*.85:P.phase[1]):1;
+  function mk(fmt,D,first){let av=avail.filter(m=>!used.has(m.n));if(fmt==='tabata')av=av.filter(m=>!m.u);
+    const pl=f.length?av.filter(m=>bodyHit(m.n,f)):av,mmc=first?MU.mc:[],mfree=first?MU.free:[],mpre=first?MU.pre:{};
+    let n=3,fac=1,par={};
+    if(fmt==='amrap'){n=D<=10?2+(Math.random()<.5?1:0):D<=20?3:4;par={minutes:D}}
+    else if(fmt==='fortime'){if(D>=25){n=5;fac=2.5;par={minutes:D,rounds:1}}else{n=3;par={minutes:D,rounds:D<=8?2:D<=10?3:D<=15?4:5}}}
+    else if(fmt==='emom'){n=[4,3,2].find(k=>D%k===0)||3;fac=.6;par={minutes:D}}
+    else if(fmt==='tabata'){n=Math.max(1,Math.min(8,Math.floor(D/4)));par={rounds:8*n,work:20,rest:10}}
+    else{n=D<10?2:3;fac=.7;par={rounds:Math.max(2,Math.round((D+1)/4)),work:180,rest:60}}
+    const nF=mmc.length+mfree.length;if(nF>n){n=Math.min(nF,10);if(fmt==='tabata')par.rounds=8*n}
+    const mcMin=fmt==='tabata'?n*4:fmt==='intervals'?Math.round((par.rounds*240-60)/60):D;
+    const ch=mmc.slice(0,n),need=Math.max(ch.length,n-mfree.length);let cand=pl.filter(m=>!ch.includes(m));
+    while(ch.length<need&&cand.length){const prim=new Set(ch.map(c=>c.p[0]));const i=pickW(cand,cand.map(m=>w(m)*(prim.has(m.p[0])?.3:1)));ch.push(cand.splice(i,1)[0])}
+    let rest=av.filter(m=>!ch.includes(m));while(ch.length<need&&rest.length)ch.push(rest.splice(Math.floor(Math.random()*rest.length),1)[0]);
+    const LQ=P?lastQty(fmt):{};
+    const lines=ch.map(m=>{if(fmt==='tabata')return loadFmt(`Max ${m.n}${m.l?` (${m.l})`:''}`);
+      if(mpre[m.n])return loadFmt(`${mpre[m.n].trim()} ${m.n}${m.l?` (${m.l})`:''}`);
+      const base=m.r*fac*lvl;let q=base*pf;const lq=LQ[m.n];
+      if(lq){q=P.week===4||P.streak>=3?Math.min(q,lq*.8):Math.min(Math.max(q,lq*1.1),base*1.5);const nq=qfmt(m,q);if(parseFloat(nq)!==lq)prog.push(`${m.n.replace(/\s*\(.*\)/,'')} ${lq}→${parseFloat(nq)}`)}
+      return loadFmt(`${qfmt(m,q)} ${m.n}${m.l?` (${m.l})`:''}`)});
+    mfree.forEach(x=>lines.push(fmt==='tabata'&&!/^max\b/i.test(x)&&!/^\d/.test(x)?'Max '+x:x));
+    ch.forEach(m=>used.add(m.n));
+    return {format:fmt,minutes:par.minutes,rounds:par.rounds,work:par.work,rest:par.rest,lines,ch,mcMin,D}}
+  const PTS=[mk(fmt,Ds[0],true)];S(5);
+  const FALL=['amrap','fortime','emom','tabata','intervals'];
+  for(let k=1;k<NP;k++){const prev=PTS.map(x=>x.format),opts=FALL.filter(x=>!prev.includes(x)&&!(x==='tabata'&&Ds[k]<4));PTS.push(mk(rnd(opts.length?opts:FALL),Ds[k],false))}
+  const ch=PTS.flatMap(x=>x.ch),lines=PTS[0].lines,par=PTS[0],mcMin=PTS.reduce((a,x)=>a+x.mcMin,0)+TR;
   const fl=f.length?flabel(f).join(' + '):'Full body';
   S(4);const wu=WU?genWarmup(ch,st,eq,f,wuMin):{on:false,minutes:10,lines:[]};
-  fillEd({name:`${fl} · ${FMT[fmt]}${fmt==='amrap'||fmt==='emom'?' '+D:''}`,format:fmt,minutes:par.minutes,rounds:par.rounds,work:par.work,rest:par.rest,lines,focus:f,
-    warmup:wu,strength:st?{on:true,sets:st.sets,rest:st.rest,lines:st.lines}:{on:false,sets:5,rest:120,lines:[]}});
+  fillEd({name:NP>1?`${fl} · ${NP} parts`:`${fl} · ${FMT[fmt]}${fmt==='amrap'||fmt==='emom'?' '+D:''}`,format:fmt,minutes:par.minutes,rounds:par.rounds,work:par.work,rest:par.rest,lines,focus:f,
+    warmup:wu,strength:st?{on:true,style:st.style||'sets',sets:st.sets,rest:st.rest,every:st.every||90,lines:st.lines}:{on:false,sets:5,rest:120,lines:[]},
+    extra:PTS.slice(1).map(x=>({format:x.format,minutes:x.minutes,rounds:x.rounds,work:x.work,rest:x.rest,lines:x.lines}))});
   const low=Object.entries(bal).sort((a,b)=>a[1]-b[1]).slice(0,2).map(([k])=>PARTS[k].toLowerCase());
   let why=f.length?`Built around ${fl.toLowerCase()}.`:LOG.length?`Leans toward ${low.join(' and ')}, your least-trained areas in the last 14 days.`:'No history yet, so this is a balanced full-body mix. It adapts as you log WODs.';
   const hit=pool.filter(m=>recent.has(m.n)).length;if(hit)why+=` Went easy on ${hit} movement${hit>1?'s':''} you did in the last 3 days.`;
@@ -861,8 +877,8 @@ function genCore(S){S(1);
   if(MU.names.length){why+=` Included your must-haves: ${MU.names.join(', ')}.`;const hh=[...MU.mc.map(m=>m.n),...(MU.lift?[MU.lift.n]:[])].map(n=>[n,hurts(n)]).filter(x=>x[1].length);
     if(hh.length)why+=` Heads up: ${hh.map(x=>`${x[0].replace(/\s*\(.*\)/,'')} loads your ${x[1].map(k=>INJ[k][0].toLowerCase()).join(', ')}`).join('; ')}.`}
   if(nInj)why+=` Left out ${nInj} movement${nInj>1?'s':''} that load your ${injOn().map(k=>INJ[k][0].toLowerCase()).join(', ')}.`;
-  why=rndNote+`${T}-min session: ${wuMin?wuMin+' warm-up · ':''}${stMin?stMin+' strength · ':''}${mcMin} metcon.${stNote} `+why;
-  if(ST&&!stNote)why+=st?(MU.lift&&st.m===MU.lift?` Strength: ${st.m.n.toLowerCase()}, your must-have.`:` Strength: ${st.m.n.toLowerCase()}, picked for ${f.length?'your focus':PARTS[st.m.p[0]].toLowerCase()}.`):' No strength lift fits the equipment ticked.';
+  why=rndNote+`${T}-min session: ${wuMin?wuMin+' warm-up · ':''}${stMin?stMin+' strength · ':''}${mcMin} metcon${NP>1?` in ${NP} parts (${PTS.map(x=>FMT[x.format]+' '+x.mcMin).join(', ')}, ~2 min between)`:''}.${stNote} `+(gpv==='random'?`Random pick: ${NP} part${NP>1?'s':''}. `:want>NP?`Only ${NP} part${NP>1?'s':''} fit${NP>1?'':'s'} in this session length. `:'')+why;
+  if(ST&&!stNote)why+=st?(MU.lift&&st.m===MU.lift?` Strength: ${st.m.n.toLowerCase()}, your must-have.`:` Strength: ${st.m.n.toLowerCase()}${st.style!=='sets'?' as '+stDesc(st):''}, picked for ${f.length?'your focus':PARTS[st.m.p[0]].toLowerCase()}.`):' No strength lift fits the equipment ticked.';
   $('#why').textContent=why;
 }
 function newGen(){GEN=null;generate.pending=null;generate();if(GEN&&generate.pending){GEN.rfmt=generate.pending;generate.pending=null}}
@@ -871,7 +887,12 @@ function liveRegen(){if(!GEN)return;const before=readEd(),edited=JSON.stringify(
   if($('#gFmt').value!=='random')GEN.rfmt=null;
   generate();if(edited)toast('Workout updated to your new settings',()=>{fillEd(before);GEN&&(GEN.board=JSON.stringify(readEd()))})}
 const liveSoon=ms=>{clearTimeout(liveT);liveT=setTimeout(liveRegen,ms)};
-['#gFmt','#gDur','#gLvl','#gWU','#gST','#gPR'].forEach(id=>$(id).addEventListener('change',liveRegen));
+try{const gp=localStorage.getItem('wodlab-parts');if(gp)$('#gParts').value=gp;const gs=localStorage.getItem('wodlab-sty');if(gs)$('#gSty').value=gs}catch(e){}
+const gsShow=()=>{$('#gStyW').hidden=!$('#gST').checked};gsShow();$('#gST').addEventListener('change',gsShow);
+$('#gSty').addEventListener('change',()=>{try{localStorage.setItem('wodlab-sty',$('#gSty').value)}catch(e){}});
+const gpLbl=()=>{$('#gFmtL').textContent=$('#gParts').value!=='1'?'Workout type (part 1)':'Workout type'};gpLbl();
+$('#gParts').addEventListener('change',()=>{try{localStorage.setItem('wodlab-parts',$('#gParts').value)}catch(e){}gpLbl();updSum()});
+['#gFmt','#gDur','#gLvl','#gWU','#gST','#gPR','#gParts','#gSty'].forEach(id=>$(id).addEventListener('change',liveRegen));
 $('#fMenu').addEventListener('change',liveRegen);$('#eqs').addEventListener('change',()=>liveSoon(150));
 $('#gMust').addEventListener('input',()=>liveSoon(700));
 $('#genBtn').addEventListener('click',()=>{newGen();if(window.innerWidth<860)$('#eName').closest('.card').scrollIntoView({block:'start'})});
@@ -1050,9 +1071,8 @@ function finish(auto){const c=T.c;if(!c||(!T.run&&!T.acc))return;const e=Math.ma
   if(!T.next){const ms=T.ps.filter(x=>/^wod/.test(x)&&T.scores[x]),sc=ms.length>1?ms.map(x=>`${lbl(x)}: ${T.scores[x]}`).join(' · '):ms.length?T.scores[ms[0]]:'';
     setTimeout(()=>openSave(T.w,sc),auto?900:200)}}
 $('#tStart').addEventListener('click',startPause);$('#tRound').addEventListener('click',addRound);
-$('#tFinish').addEventListener('click',()=>finish(false));
-/* Reset: while the clock runs it must be held for 1 s; a gold rim fills clockwise from the top */
-{const rb=$('#tReset'),NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),pa=document.createElementNS(NS,'path');
+/* Reset and Finish: while the clock runs each must be held for 1 s; a gold rim fills clockwise from the top */
+function holdBtn(rb,act){const NS='http://www.w3.org/2000/svg',sv=document.createElementNS(NS,'svg'),pa=document.createElementNS(NS,'path');
   sv.setAttribute('class','hring');sv.setAttribute('aria-hidden','true');sv.appendChild(pa);rb.appendChild(sv);let hold=null,held=false;const HOLD=1000;
   function ring(){const w=rb.offsetWidth+6,h=rb.offsetHeight+6,i=2,c=6;sv.setAttribute('viewBox',`0 0 ${w} ${h}`);sv.setAttribute('width',w);sv.setAttribute('height',h);
     pa.setAttribute('d',`M${w/2} ${i}H${w-i-c}A${c} ${c} 0 0 1 ${w-i} ${i+c}V${h-i-c}A${c} ${c} 0 0 1 ${w-i-c} ${h-i}H${i+c}A${c} ${c} 0 0 1 ${i} ${h-i-c}V${i+c}A${c} ${c} 0 0 1 ${i+c} ${i}H${w/2}`);
@@ -1061,12 +1081,13 @@ $('#tFinish').addEventListener('click',()=>finish(false));
   rb.addEventListener('pointerdown',e=>{if(!T.run||hold)return;e.preventDefault();held=false;const L=ring();sv.style.display='block';rb.classList.add('holding');
     const t0=performance.now();hold={raf:0};
     const step=now=>{if(!hold)return;const p=Math.min(1,(now-t0)/HOLD);pa.style.strokeDashoffset=L*(1-p);
-      if(p>=1){stop();held=true;resetT();return}hold.raf=requestAnimationFrame(step)};hold.raf=requestAnimationFrame(step);
+      if(p>=1){stop();held=true;act();return}hold.raf=requestAnimationFrame(step)};hold.raf=requestAnimationFrame(step);
     try{rb.setPointerCapture(e.pointerId)}catch(_){}});
   ['pointerup','pointercancel','lostpointercapture'].forEach(ev=>rb.addEventListener(ev,stop));
   rb.addEventListener('contextmenu',e=>e.preventDefault());
-  rb.addEventListener('click',()=>{if(held){held=false;return}if(!T.run)resetT()});
-  rb.title='Hold for 1 second while the timer is running';}
+  rb.addEventListener('click',()=>{if(held){held=false;return}if(!T.run)act()});
+  rb.title='Hold for 1 second while the timer is running'}
+holdBtn($('#tReset'),resetT);holdBtn($('#tFinish'),()=>finish(false));
 function setFs(on){const c=$('#clock');if(on)c.setAttribute('data-fs','');else c.removeAttribute('data-fs');document.body.classList.toggle('fsopen',on);$('#tFull').textContent=on?'Exit':'Full screen';$('#tFull').setAttribute('aria-label',on?'Exit full screen':'Full screen')}
 $('#tFull').addEventListener('click',()=>{const c=$('#clock'),on=c.hasAttribute('data-fs');
   if(on){setFs(false);try{document.fullscreenElement&&document.exitFullscreen().catch(()=>{})}catch(e){}return}
@@ -1337,7 +1358,7 @@ $$('[data-col]').forEach(c=>{const h=c.querySelector('h2'),body=document.createE
 function setCol(k,closed,quiet){const c=$(`[data-col="${k}"]`);if(!c)return;c.classList.toggle('closed',closed);c.querySelector('.colh').setAttribute('aria-expanded',!closed);
   CLOSED[k]=closed;if(!quiet){try{localStorage.setItem('wodlab-closed',JSON.stringify(CLOSED))}catch(e){}}updSum();if(!closed)fitAll()}
 function updSum(){const set=(k,t)=>{const e=$(`[data-col="${k}"] .csum`);if(e)e.textContent=t};updFavBtn();
-  const f=focus();set('gen',`${$('#gFmt').selectedOptions[0].textContent} · ${$('#gDur').value} min · ${f.length?flabel(f).join(', '):'Generic'}`);
+  const f=focus();set('gen',`${$('#gFmt').selectedOptions[0].textContent}${$('#gParts').value==='random'?' · random parts':+$('#gParts').value>1?' + '+($('#gParts').value-1)+' more':''} · ${$('#gDur').value} min · ${f.length?flabel(f).join(', '):'Generic'}`);
 
   const n=$('#eName').value.trim(),l=splitL('#eLines').length;set('board',n?`${n}${l?` · ${l} line${l>1?'s':''}`:''}`:'Empty')}
 ['#gFmt','#gDur'].forEach(id=>$(id).addEventListener('change',updSum));$('#fMenu').addEventListener('change',updSum);$('#eName').addEventListener('input',updSum);$('#eLines').addEventListener('input',updSum);
